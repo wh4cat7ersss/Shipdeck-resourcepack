@@ -1,0 +1,32 @@
+name: Upload Shipdeck Butcher pack
+on:
+  push:
+    branches:
+      - codex/shipdeck-butcher-visibility-20261204
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct and upload the verified pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v2026.12.04.1/ShipdeckNetwork-pack.zip" \
+            --output previous.zip
+          python3 release-transfer/apply_pack_delta.py previous.zip ShipdeckNetwork-pack.zip
+          echo "704591d1b4bbdeda33812547506d07b6eb84631a964870d53b185cbb019a8b8e  ShipdeckNetwork-pack.zip" | sha256sum --check
+          upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/469315767" --jq 'select(.draft) | .upload_url')
+          test -n "$upload_url"
+          upload_url=${upload_url%%\{*}
+          curl --fail --silent --show-error --connect-timeout 20 --max-time 150 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" \
+            --data-binary @ShipdeckNetwork-pack.zip \
+            "$upload_url?name=ShipdeckNetwork-pack.zip" \
+            | jq -e '.state == "uploaded" and .digest == "sha256:704591d1b4bbdeda33812547506d07b6eb84631a964870d53b185cbb019a8b8e"'
+
+
