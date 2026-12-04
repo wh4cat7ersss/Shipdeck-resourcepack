@@ -20,8 +20,7 @@ jobs:
             --output previous.zip
           python3 release-transfer/apply_pack_delta.py previous.zip ShipdeckNetwork-pack.zip
           echo "eb913af73fbf1c56f7a945d36a9f684250274bf27e0ddec01be0b8cf2c969fc3  ShipdeckNetwork-pack.zip" | sha256sum --check
-          upload_url=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-            --jq '.[] | select(.tag_name == "v2026.12.04.1" and .draft) | .upload_url')
+          upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/469266182" --jq 'select(.draft) | .upload_url')
           test -n "$upload_url"
           upload_url=${upload_url%%\{*}
           curl --fail --silent --show-error --connect-timeout 20 --max-time 150 \
@@ -29,3 +28,4 @@ jobs:
             --data-binary @ShipdeckNetwork-pack.zip \
             "$upload_url?name=ShipdeckNetwork-pack.zip" \
             | jq -e '.state == "uploaded" and .digest == "sha256:eb913af73fbf1c56f7a945d36a9f684250274bf27e0ddec01be0b8cf2c969fc3"'
+
